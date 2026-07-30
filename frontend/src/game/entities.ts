@@ -337,75 +337,100 @@ export function drawPlant(ctx: CanvasRenderingContext2D, p: Plant) {
 
   if (p.type === "sunflower") {
     // 花心
-    ctx.fillStyle = "#6D4C41";
+    ctx.fillStyle = "#5D4037";
     ctx.beginPath();
-    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
     ctx.fill();
     // 花瓣
-    ctx.fillStyle = def.color;
+    ctx.fillStyle = "#FFD54F";
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + p.animBob * 0.5;
       ctx.save();
       ctx.rotate(a);
       ctx.beginPath();
-      ctx.ellipse(18, 0, 10, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(20, 0, 12, 7, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
     // 笑脸
-    ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.arc(-4, -2, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(4, -2, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = "#263238";
+    ctx.beginPath(); ctx.arc(-4, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#263238";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 2, 4, 0, Math.PI);
+    ctx.arc(0, 3, 5, 0, Math.PI);
     ctx.stroke();
   } else if (p.type === "peashooter" || p.type === "icepea") {
     const isIce = p.type === "icepea";
     // 茎
-    ctx.fillStyle = "#2E7D32";
-    ctx.fillRect(-4, 10, 8, 20);
+    ctx.fillStyle = "#388E3C";
+    ctx.fillRect(-5, 10, 10, 20);
     // 头
-    ctx.fillStyle = isIce ? def.color : "#66BB6A";
+    ctx.fillStyle = isIce ? "#4FC3F7" : "#66BB6A";
     ctx.beginPath();
-    ctx.arc(0, -2, 20, 0, Math.PI * 2);
+    ctx.arc(0, -2, 22, 0, Math.PI * 2);
     ctx.fill();
+    // 描边（卡通感）
+    ctx.strokeStyle = "#263238";
+    ctx.lineWidth = 2;
+    ctx.stroke();
     // 炮管
-    ctx.fillStyle = isIce ? "#0288D1" : "#388E3C";
-    ctx.fillRect(8, -10, 22, 12);
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = isIce ? "#0288D1" : "#43A047";
+    ctx.fillRect(8, -12, 24, 14);
+    ctx.strokeStyle = "#263238";
+    ctx.strokeRect(8, -12, 24, 14);
+    // 炮口
+    ctx.fillStyle = "#263238";
     ctx.beginPath();
-    ctx.arc(18, -10, 2, 0, Math.PI * 2);
+    ctx.arc(20, -5, 3, 0, Math.PI * 2);
     ctx.fill();
-    // 眼睛
+    // 眼睛（卡通大眼）
     ctx.fillStyle = "#FFF";
-    ctx.beginPath(); ctx.arc(-4, -6, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(4, -6, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.arc(-3, -5, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(5, -5, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-5, -8, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(5, -8, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#263238";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = "#263238";
+    ctx.beginPath(); ctx.arc(-3, -7, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -7, 3, 0, Math.PI * 2); ctx.fill();
+    // 腮红
+    ctx.fillStyle = "rgba(244, 143, 177, 0.6)";
+    ctx.beginPath(); ctx.arc(-10, 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, 2, 4, 0, Math.PI * 2); ctx.fill();
     if (isIce) {
       // 冰霜装饰
-      ctx.strokeStyle = "rgba(255,255,255,0.6)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(255,255,255,0.8)";
+      ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) {
         const a = i * 1.2 + p.animBob;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8 - 2);
-        ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14 - 2);
+        ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16 - 2);
         ctx.stroke();
       }
     }
   } else if (p.type === "wallnut") {
     // 坚果主体
     const hpRatio = p.hp / p.maxHp;
-    ctx.fillStyle = def.color;
+    ctx.fillStyle = "#D7CCC8";
     ctx.beginPath();
-    ctx.ellipse(0, 0, 22, 26, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 24, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#5D4037";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // 坚果纹理
+    ctx.fillStyle = "#BCAAA4";
+    ctx.beginPath();
+    ctx.ellipse(-6, -8, 8, 6, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(8, 6, 6, 5, -0.2, 0, Math.PI * 2);
     ctx.fill();
     // 裂纹
-    ctx.strokeStyle = "#3E2723";
+    ctx.strokeStyle = "#795548";
     ctx.lineWidth = 2;
     if (hpRatio < 0.66) {
       ctx.beginPath();
@@ -417,43 +442,68 @@ export function drawPlant(ctx: CanvasRenderingContext2D, p: Plant) {
       ctx.moveTo(8, -14); ctx.lineTo(14, -2); ctx.lineTo(6, 10);
       ctx.stroke();
     }
-    // 脸
-    ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.arc(-6, -4, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(6, -4, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 4, 4, 0, Math.PI);
-    ctx.stroke();
-  } else if (p.type === "cherrybomb") {
-    // 樱桃
-    ctx.fillStyle = "#2E7D32";
-    ctx.fillRect(-2, -24, 4, 10);
-    ctx.fillStyle = def.color;
-    ctx.beginPath();
-    ctx.arc(-10, 6, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(10, 6, 16, 0, Math.PI * 2);
-    ctx.fill();
-    // 高光
-    ctx.fillStyle = "rgba(255,255,255,0.3)";
-    ctx.beginPath(); ctx.arc(-14, 2, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(6, 2, 4, 0, Math.PI * 2); ctx.fill();
-    // 愤怒表情
-    ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.arc(-12, 4, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(-6, 4, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(8, 4, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(14, 4, 2, 0, Math.PI * 2); ctx.fill();
-    // 眉毛
-    ctx.strokeStyle = "#000";
+    // 卡通脸
+    ctx.fillStyle = "#263238";
+    ctx.beginPath(); ctx.arc(-7, -4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#FFF";
+    ctx.beginPath(); ctx.arc(-8, -5, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -5, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#263238";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-16, 0); ctx.lineTo(-8, 2);
-    ctx.moveTo(6, 2); ctx.lineTo(18, 0);
+    ctx.arc(0, 5, 5, 0, Math.PI);
     ctx.stroke();
+    // 腮红
+    ctx.fillStyle = "rgba(244, 143, 177, 0.5)";
+    ctx.beginPath(); ctx.arc(-12, 2, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(12, 2, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (p.type === "cherrybomb") {
+    // 茎
+    ctx.strokeStyle = "#388E3C";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.quadraticCurveTo(-5, -30, 4, -36);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.quadraticCurveTo(5, -30, -4, -36);
+    ctx.stroke();
+    // 樱桃（带描边）
+    ctx.fillStyle = "#EF5350";
+    ctx.beginPath();
+    ctx.arc(-12, 6, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#B71C1C";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(12, 6, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 高光
+    ctx.fillStyle = "rgba(255,255,255,0.4)";
+    ctx.beginPath(); ctx.arc(-16, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, 0, 5, 0, Math.PI * 2); ctx.fill();
+    // 愤怒表情（卡通）
+    ctx.fillStyle = "#263238";
+    ctx.beginPath(); ctx.arc(-14, 4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-8, 4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, 4, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(16, 4, 3, 0, Math.PI * 2); ctx.fill();
+    // 眉毛
+    ctx.strokeStyle = "#263238";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-18, -2); ctx.lineTo(-8, 0);
+    ctx.moveTo(8, 0); ctx.lineTo(18, -2);
+    ctx.stroke();
+    // 嘴巴
+    ctx.fillStyle = "#263238";
+    ctx.beginPath();
+    ctx.arc(0, 14, 6, 0, Math.PI);
+    ctx.fill();
   }
 
   ctx.restore();
@@ -465,7 +515,7 @@ export function drawZombie(ctx: CanvasRenderingContext2D, z: Zombie) {
   ctx.translate(z.cx, z.cy);
 
   // 走路抖动
-  const sway = z.eating ? Math.sin(z.animWalk * 15) * 2 : Math.sin(z.animWalk * 5) * 1;
+  const sway = z.eating ? Math.sin(z.animWalk * 15) * 2 : Math.sin(z.animWalk * 5) * 1.5;
 
   if (z.flashTimer > 0) {
     ctx.globalAlpha = 0.7;
@@ -473,109 +523,164 @@ export function drawZombie(ctx: CanvasRenderingContext2D, z: Zombie) {
 
   // 减速蓝晕
   if (z.slowTimer > 0) {
-    ctx.fillStyle = "rgba(79, 195, 247, 0.25)";
+    ctx.fillStyle = "rgba(79, 195, 247, 0.3)";
     ctx.beginPath();
-    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.arc(0, 0, 36, 0, Math.PI * 2);
     ctx.fill();
   }
 
   ctx.translate(sway, 0);
 
-  // 身体
-  ctx.fillStyle = def.color;
-  ctx.fillRect(-14, -5, 28, 36);
-
-  // 手臂
-  ctx.fillStyle = "#7D8D5D";
-  ctx.fillRect(-22, 0, 8, 20);
-  ctx.fillRect(14, 0, 8, 20);
-  if (z.eating) {
-    // 手臂前伸
-    ctx.fillRect(-26, -2, 12, 8);
-    ctx.fillRect(14, -2, 12, 8);
-  }
+  // 阴影（卡通感）
+  ctx.fillStyle = "rgba(0,0,0,0.1)";
+  ctx.beginPath();
+  ctx.ellipse(0, 46, 20, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   // 腿
+  const legSwing = Math.sin(z.animWalk * 8) * (z.eating ? 0 : 5);
   ctx.fillStyle = "#5D4037";
-  const legSwing = Math.sin(z.animWalk * 8) * (z.eating ? 0 : 4);
-  ctx.fillRect(-12, 30, 8, 16 + legSwing);
-  ctx.fillRect(4, 30, 8, 16 - legSwing);
+  ctx.fillRect(-12, 30, 10, 18 + legSwing);
+  ctx.fillRect(2, 30, 10, 18 - legSwing);
+  // 鞋底
+  ctx.fillStyle = "#3E2723";
+  ctx.fillRect(-14, 46 + legSwing, 12, 4);
+  ctx.fillRect(0, 46 - legSwing, 12, 4);
+
+  // 身体
+  ctx.fillStyle = def.color;
+  ctx.fillRect(-16, -5, 32, 38);
+  ctx.strokeStyle = "#263238";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-16, -5, 32, 38);
+  // 领带
+  ctx.fillStyle = "#EF5350";
+  ctx.beginPath();
+  ctx.moveTo(-2, -5); ctx.lineTo(2, -5); ctx.lineTo(0, 8);
+  ctx.closePath();
+  ctx.fill();
+
+  // 手臂
+  ctx.fillStyle = "#8D9D6D";
+  ctx.fillRect(-24, 0, 10, 22);
+  ctx.fillRect(14, 0, 10, 22);
+  if (z.eating) {
+    ctx.fillRect(-28, -2, 14, 10);
+    ctx.fillRect(14, -2, 14, 10);
+  }
 
   // 头
   ctx.fillStyle = "#A5B085";
   ctx.beginPath();
-  ctx.arc(0, -16, 16, 0, Math.PI * 2);
+  ctx.arc(0, -18, 18, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = "#263238";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
   // 帽子
   if (z.type === "cone") {
-    ctx.fillStyle = def.hatColor!;
+    ctx.fillStyle = "#FF7043";
     ctx.beginPath();
-    ctx.moveTo(-14, -22);
-    ctx.lineTo(14, -22);
-    ctx.lineTo(0, -46);
+    ctx.moveTo(-16, -24);
+    ctx.lineTo(16, -24);
+    ctx.lineTo(0, -52);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = "#BF360C";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.stroke();
-  } else if (z.type === "bucket") {
-    ctx.fillStyle = def.hatColor!;
-    ctx.fillRect(-14, -38, 28, 20);
-    ctx.strokeStyle = "#37474F";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-14, -38, 28, 20);
-    // 铁桶把
-    ctx.strokeStyle = "#37474F";
+    // 交通锥条纹
+    ctx.strokeStyle = "#FFF";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, -40, 10, Math.PI, 0);
+    ctx.moveTo(-10, -30); ctx.lineTo(10, -30);
+    ctx.moveTo(-5, -38); ctx.lineTo(5, -38);
     ctx.stroke();
+  } else if (z.type === "bucket") {
+    ctx.fillStyle = "#90A4AE";
+    ctx.fillRect(-16, -42, 32, 22);
+    ctx.strokeStyle = "#37474F";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-16, -42, 32, 22);
+    // 铁桶把
+    ctx.strokeStyle = "#37474F";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -44, 12, Math.PI, 0);
+    ctx.stroke();
+    // 铆钉
+    ctx.fillStyle = "#546E7A";
+    ctx.beginPath(); ctx.arc(-10, -32, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -32, 2, 0, Math.PI * 2); ctx.fill();
   }
 
-  // 眼睛
+  // 眼睛（卡通大眼）
   ctx.fillStyle = "#FFF";
-  ctx.beginPath(); ctx.arc(-5, -18, 3, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(5, -18, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-6, -20, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -20, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#263238";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.fillStyle = "#B71C1C";
-  ctx.beginPath(); ctx.arc(-5, -18, 1.5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(5, -18, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-5, -19, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(7, -19, 2.5, 0, Math.PI * 2); ctx.fill();
 
   // 嘴巴
   ctx.fillStyle = "#4A148C";
-  ctx.fillRect(-4, -10, 8, 3);
+  ctx.fillRect(-5, -12, 10, 4);
   ctx.fillStyle = "#FFF";
-  for (let i = 0; i < 3; i++) {
-    ctx.fillRect(-4 + i * 3, -10, 1, 2);
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(-5 + i * 2.5, -12, 1, 2);
   }
 
   ctx.restore();
 
-  // 血条
+  // 血条（卡通风格）
   if (z.hp < z.maxHp) {
-    const w = 40;
+    const w = 44;
     const bx = z.cx - w / 2;
-    const by = z.y - 6;
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.fillRect(bx, by, w, 4);
-    ctx.fillStyle = COLORS.primaryLight;
-    ctx.fillRect(bx, by, w * (z.hp / z.maxHp), 4);
+    const by = z.y - 10;
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    roundRectHP(ctx, bx, by, w, 6, 3);
+    ctx.fillStyle = "#EF5350";
+    const filled = Math.max(6, w * (z.hp / z.maxHp));
+    roundRectHP(ctx, bx, by, filled, 6, 3);
   }
+}
+
+function roundRectHP(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  ctx.fill();
 }
 
 export function drawProjectile(ctx: CanvasRenderingContext2D, p: Projectile) {
   ctx.save();
   if (p.kind === "ice") {
     ctx.fillStyle = "#4FC3F7";
+    ctx.strokeStyle = "#0277BD";
     ctx.shadowColor = "#81D4FA";
-    ctx.shadowBlur = 8;
   } else {
     ctx.fillStyle = "#66BB6A";
+    ctx.strokeStyle = "#2E7D32";
     ctx.shadowColor = "#AED581";
-    ctx.shadowBlur = 6;
   }
+  ctx.shadowBlur = 8;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(p.x + p.width / 2, p.y + p.height / 2, 8, 0, Math.PI * 2);
+  ctx.arc(p.x + p.width / 2, p.y + p.height / 2, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // 高光
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.beginPath();
+  ctx.arc(p.x + p.width / 2 - 3, p.y + p.height / 2 - 3, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -585,38 +690,40 @@ export function drawSun(ctx: CanvasRenderingContext2D, s: Sun) {
   ctx.globalAlpha = s.opacity;
   ctx.translate(s.x + s.width / 2, s.y + s.height / 2);
 
-  // 光晕
-  const pulse = 1 + Math.sin(s.age * 4) * 0.1;
-  const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 24 * pulse);
-  grad.addColorStop(0, "rgba(255, 235, 59, 0.9)");
-  grad.addColorStop(0.5, "rgba(255, 193, 7, 0.5)");
-  grad.addColorStop(1, "rgba(255, 152, 0, 0)");
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(0, 0, 24 * pulse, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 光芒
-  ctx.strokeStyle = "#FDD835";
-  ctx.lineWidth = 2;
+  // 光芒（更柔和）
+  ctx.strokeStyle = "#FFB300";
+  ctx.lineWidth = 3;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + s.age * 0.5;
+    const pulse = 1 + Math.sin(s.age * 4 + i) * 0.15;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
-    ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20);
+    ctx.moveTo(Math.cos(a) * 16 * pulse, Math.sin(a) * 16 * pulse);
+    ctx.lineTo(Math.cos(a) * 22 * pulse, Math.sin(a) * 22 * pulse);
     ctx.stroke();
   }
 
-  // 核心
-  ctx.fillStyle = COLORS.gold;
+  // 核心（带描边）
+  ctx.fillStyle = "#FFD54F";
   ctx.beginPath();
-  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.arc(0, 0, 16, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = COLORS.goldDark;
-  ctx.font = "bold 12px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(String(s.value), 0, 1);
+  ctx.strokeStyle = "#F9A825";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // 高光
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.beginPath();
+  ctx.arc(-4, -4, 5, 0, Math.PI * 2);
+  ctx.fill();
+  // 笑脸
+  ctx.fillStyle = "#F57F17";
+  ctx.beginPath(); ctx.arc(-4, -2, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(4, -2, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#F57F17";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 2, 4, 0, Math.PI);
+  ctx.stroke();
 
   ctx.restore();
 }

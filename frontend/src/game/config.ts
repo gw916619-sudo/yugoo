@@ -27,25 +27,29 @@ export const SUN_VALUE = 25;
 // 僵尸到达左侧判定 X
 export const LOSE_LINE_X = 0;
 
-// 红色主题色板（供渲染使用）
+// 卡通风格色板（明亮、活泼）
 export const COLORS = {
-  primary: "#C62828",
-  primaryLight: "#EF5350",
-  primaryDark: "#8E0000",
-  bgDark: "#1A0000",
-  bgMedium: "#2D0A0A",
-  bgLight: "#4A1515",
-  highlight: "#FF8A80",
+  primary: "#4CAF50",
+  primaryLight: "#81C784",
+  primaryDark: "#388E3C",
+  bgDark: "#4FC3F7",
+  bgMedium: "#B3E5FC",
+  bgLight: "#E1F5FE",
+  highlight: "#FF7043",
   gold: "#FFD54F",
   goldDark: "#F9A825",
-  textPrimary: "#FFEBEE",
-  textSecondary: "#EF9A9A",
+  textPrimary: "#263238",
+  textSecondary: "#546E7A",
   success: "#66BB6A",
   warning: "#FFA726",
-  border: "#5D1A1A",
-  grassLight: "#5D8A3A",
-  grassDark: "#4A7030",
-  gridLine: "rgba(0,0,0,0.15)",
+  border: "#78909C",
+  grassLight: "#7EC850",
+  grassDark: "#5DA83A",
+  gridLine: "rgba(255,255,255,0.2)",
+  skyBlue: "#81D4FA",
+  cloud: "#FFFFFF",
+  menuGradientTop: "#4FC3F7",
+  menuGradientBottom: "#B2EBF2",
 };
 
 // 植物定义

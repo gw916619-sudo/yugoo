@@ -28,8 +28,8 @@ html, body, #root {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #1A0000;
-  color: #FFEBEE;
+  background: #B3E5FC;
+  color: #263238;
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -42,10 +42,9 @@ html, body, #root {
 }
 
 #game-canvas {
-  background: #2D0A0A;
-  box-shadow: 0 0 60px rgba(198, 40, 40, 0.4);
-  border: 1px solid #5D1A1A;
-  border-radius: 8px;
+  background: #7EC850;
+  box-shadow: 0 8px 40px rgba(76, 175, 80, 0.35), 0 0 0 4px #4CAF50;
+  border-radius: 16px;
   cursor: crosshair;
   image-rendering: optimizeQuality;
   max-width: 100%;
