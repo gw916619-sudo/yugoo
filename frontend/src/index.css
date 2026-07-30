@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg:           #1A0000;
+  --color-surface:      #2D0A0A;
+  --color-surface-alt:  #4A1515;
+  --color-ink:          #FFEBEE;
+  --color-muted:        #EF9A9A;
+  --color-line:         #5D1A1A;
+  --color-primary:      #C62828;
+  --color-primary-fg:   #FFEBEE;
+  --color-accent:       #FFD54F;
+  --color-success:      #66BB6A;
+  --color-warning:      #FFA726;
+  --color-danger:       #EF5350;
+
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
+  --font-body:    'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    ui-monospace, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #B3E5FC;
+  color: #263238;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+#root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+}
+
+#game-canvas {
+  background: #7EC850;
+  box-shadow: 0 8px 40px rgba(76, 175, 80, 0.35), 0 0 0 4px #4CAF50;
+  border-radius: 16px;
+  cursor: crosshair;
+  image-rendering: optimizeQuality;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
