@@ -1,0 +1,132 @@
+{
+    "fab7664a-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<html lang=\"zh-CN\">",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 3,
+            "column": 0
+        },
+        "end": {
+            "line": 3,
+            "column": 19
+        }
+    },
+    "fab76adc-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<meta charset=\"utf-8\"/>",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "self_closing_tag",
+        "start": {
+            "line": 5,
+            "column": 0
+        },
+        "end": {
+            "line": 5,
+            "column": 23
+        }
+    },
+    "fab76cb2-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<head>",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 4,
+            "column": 0
+        },
+        "end": {
+            "line": 4,
+            "column": 6
+        }
+    },
+    "fab76eb0-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<meta content=\"width=device-width, initial-scale=1.0\" name=\"viewport\"/>",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "self_closing_tag",
+        "start": {
+            "line": 6,
+            "column": 0
+        },
+        "end": {
+            "line": 6,
+            "column": 71
+        }
+    },
+    "fab77004-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<script src=\"https://yugoo.cn/bubble-popup.min.js\">",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 10,
+            "column": 0
+        },
+        "end": {
+            "line": 10,
+            "column": 51
+        }
+    },
+    "fab7714e-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<body>",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 12,
+            "column": 0
+        },
+        "end": {
+            "line": 12,
+            "column": 6
+        }
+    },
+    "fab772ac-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<canvas height=\"600\" id=\"game-canvas\" width=\"900\">",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 14,
+            "column": 0
+        },
+        "end": {
+            "line": 14,
+            "column": 50
+        }
+    },
+    "fab773f6-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<script src=\"/src/main.ts\" type=\"module\">",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 16,
+            "column": 0
+        },
+        "end": {
+            "line": 16,
+            "column": 41
+        }
+    },
+    "fab77540-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<title>",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 7,
+            "column": 0
+        },
+        "end": {
+            "line": 7,
+            "column": 7
+        }
+    },
+    "fab77680-8bf0-11f1-8bbf-fa181ff3b3f2": {
+        "code": "<div id=\"root\">",
+        "file": "/autoagent/workspace/2026/07/30/202607301009-quxykkv2/workspace/project/frontend/index.html",
+        "type": "start_tag",
+        "start": {
+            "line": 13,
+            "column": 0
+        },
+        "end": {
+            "line": 13,
+            "column": 15
+        }
+    }
+}
