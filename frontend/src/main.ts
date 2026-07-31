@@ -1,8 +1,7 @@
-// 入口文件
+// 消消乐游戏入口
 
 import "./index.css";
-import { Game } from "./game/game";
-import { render } from "./game/renderer";
+import { Game } from "./game/index";
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from "./game/config";
 
 function requireElement<T extends Element>(selector: string): T {
@@ -30,7 +29,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const game = new Game(canvas);
 
-  // 启动自定义循环：外部驱动，每帧调用 game.step + render(game)
+  // 启动游戏循环
   game.running = true;
   game.lastTime = performance.now();
   const step = (t: number) => {
@@ -38,13 +37,13 @@ window.addEventListener("DOMContentLoaded", () => {
     const dtRaw = Math.min(0.05, (t - game.lastTime) / 1000);
     game.lastTime = t;
     game.step(dtRaw);
-    render(game);
+    game.render();
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 
-  // 输入
-  function getMousePos(e: MouseEvent) {
+  // 输入：坐标转换
+  function getPos(e: MouseEvent | Touch) {
     const rect = canvas.getBoundingClientRect();
     const scaleX = CANVAS_WIDTH / rect.width;
     const scaleY = CANVAS_HEIGHT / rect.height;
@@ -54,64 +53,33 @@ window.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  canvas.addEventListener("mousemove", (e) => {
-    const { x, y } = getMousePos(e);
-    game.handleMove(x, y);
-  });
-
   canvas.addEventListener("click", (e) => {
-    const { x, y } = getMousePos(e);
-    // 先检查是否点到了阳光
-    if (game.scene === "playing" && game.handleSunClick(x, y)) {
-      return;
-    }
+    const { x, y } = getPos(e);
     game.handleClick(x, y);
   });
 
-  canvas.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    const { x, y } = getMousePos(e);
-    game.handleRightClick(x, y);
-  });
-
-  // 触摸支持
   canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
     const touch = e.touches[0];
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_WIDTH / rect.width;
-    const scaleY = CANVAS_HEIGHT / rect.height;
-    const x = (touch.clientX - rect.left) * scaleX;
-    const y = (touch.clientY - rect.top) * scaleY;
-    game.handleMove(x, y);
-    if (game.scene === "playing" && game.handleSunClick(x, y)) {
-      return;
-    }
+    const { x, y } = getPos(touch);
     game.handleClick(x, y);
   }, { passive: false });
 
-  canvas.addEventListener("touchmove", (e) => {
-    e.preventDefault();
-    const touch = e.touches[0];
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_WIDTH / rect.width;
-    const scaleY = CANVAS_HEIGHT / rect.height;
-    const x = (touch.clientX - rect.left) * scaleX;
-    const y = (touch.clientY - rect.top) * scaleY;
-    game.handleMove(x, y);
-  }, { passive: false });
-
-  // 键盘
+  // 键盘快捷键
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (game.scene === "playing") {
-        game.selectedPlantType = null;
-        game.shovelMode = false;
-      }
+    if (e.key === "Escape" && game.scene === "playing") {
+      game.scene = "worldmap" as any;
     }
-    if (e.key === " " && game.scene === "playing") {
-      e.preventDefault();
-      game.paused = !game.paused;
+  });
+
+  // 标签页隐藏时暂停
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      game.running = false;
+    } else {
+      game.running = true;
+      game.lastTime = performance.now();
+      requestAnimationFrame(step);
     }
   });
 });
