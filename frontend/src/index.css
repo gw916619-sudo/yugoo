@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg:           #1A0000;
-  --color-surface:      #2D0A0A;
-  --color-surface-alt:  #4A1515;
-  --color-ink:          #FFEBEE;
-  --color-muted:        #EF9A9A;
-  --color-line:         #5D1A1A;
-  --color-primary:      #C62828;
-  --color-primary-fg:   #FFEBEE;
-  --color-accent:       #FFD54F;
-  --color-success:      #66BB6A;
-  --color-warning:      #FFA726;
-  --color-danger:       #EF5350;
+  --color-bg:           #4A148C;
+  --color-surface:      #6A1B9A;
+  --color-surface-alt:  #8E24AA;
+  --color-ink:          #FFFFFF;
+  --color-muted:        #F8BBD0;
+  --color-line:         #AB47BC;
+  --color-primary:      #EC407A;
+  --color-primary-fg:   #FFFFFF;
+  --color-accent:       #FFF176;
+  --color-success:      #69F0AE;
+  --color-warning:      #FF7043;
+  --color-danger:       #E53935;
 
-  --font-display: 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
-  --font-body:    'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Baloo 2', 'ZCOOL KuaiLe', cursive;
+  --font-body:    'Noto Sans SC', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono:    ui-monospace, monospace;
 
   --radius-sm: 4px;
@@ -28,9 +28,11 @@ html, body, #root {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #B3E5FC;
-  color: #263238;
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  background: #4A148C;
+  color: #FFFFFF;
+  font-family: 'Noto Sans SC', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 #root {
@@ -42,13 +44,14 @@ html, body, #root {
 }
 
 #game-canvas {
-  background: #7EC850;
-  box-shadow: 0 8px 40px rgba(76, 175, 80, 0.35), 0 0 0 4px #4CAF50;
+  background: #6A1B9A;
+  box-shadow: 0 8px 40px rgba(74, 20, 140, 0.5);
   border-radius: 16px;
-  cursor: crosshair;
+  cursor: pointer;
   image-rendering: optimizeQuality;
   max-width: 100%;
   max-height: 100%;
+  touch-action: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

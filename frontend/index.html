@@ -1,38 +1,23 @@
 <!DOCTYPE html>
 
-<html lang="zh-CN" data-node-id="fab7664a-8bf0-11f1-8bbf-fa181ff3b3f2">
-<head data-node-id="fab76cb2-8bf0-11f1-8bbf-fa181ff3b3f2">
-<meta charset="utf-8" data-node-id="fab76adc-8bf0-11f1-8bbf-fa181ff3b3f2"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport" data-node-id="fab76eb0-8bf0-11f1-8bbf-fa181ff3b3f2"/>
-<title data-node-id="fab77540-8bf0-11f1-8bbf-fa181ff3b3f2">植物大战僵尸 · Cartoon Edition</title>
-
-<!-- 引入对话气泡工具 -->
-<script src="https://yugoo.cn/bubble-popup.min.js" data-node-id="fab77004-8bf0-11f1-8bbf-fa181ff3b3f2"></script>
-    <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#B13BFF">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="植物大战僵尸">
-    <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, user-scalable=no" name="viewport"/>
+<title>糖果消消乐 · Cute Match 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#EC407A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="糖果消消乐">
 </head>
-<body data-node-id="fab7714e-8bf0-11f1-8bbf-fa181ff3b3f2">
-<div id="root" data-node-id="fab77680-8bf0-11f1-8bbf-fa181ff3b3f2">
-<canvas height="600" id="game-canvas" width="900" data-node-id="fab772ac-8bf0-11f1-8bbf-fa181ff3b3f2"></canvas>
+<body>
+<div id="root">
+<canvas height="1280" id="game-canvas" width="720"></canvas>
 </div>
-<script src="/src/main.ts" type="module" data-node-id="fab773f6-8bf0-11f1-8bbf-fa181ff3b3f2"></script>
-    <script>
-        // PWA Service Worker 注册 - 由 setup_pwa.py 自动生成
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/service-worker.js')
-                .then((reg) => {
-                    console.log('[PWA] Service Worker 已注册, scope:', reg.scope);
-                    return navigator.serviceWorker.ready;
-                })
-                .then(() => console.log('[PWA] Service Worker 已激活并接管页面'))
-                .catch((err) => console.warn('[PWA] Service Worker 注册失败:', err));
-        } else {
-            console.warn('[PWA] 当前环境不支持 Service Worker（需要 HTTPS 或 localhost）');
-        }
-    </script>
+<script src="/src/main.ts" type="module"></script>
 </body>
 </html>

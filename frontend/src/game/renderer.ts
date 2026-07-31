@@ -1,836 +1,965 @@
-// 渲染器
+// 游戏渲染器：绘制菜单、地图、对局、结算等场景
 
-import { Game } from "./game";
+import type { Tile, LevelConfig, SaveData } from "./types";
+import { TileType, SpecialType, Scene } from "./types";
 import {
-  CANVAS_WIDTH, CANVAS_HEIGHT, TOP_BAR_HEIGHT,
-  GRID_COLS, GRID_ROWS, CELL_WIDTH, CELL_HEIGHT,
-  COLORS, PLANT_DEFS, LEVELS,
+  CANVAS_WIDTH,
+  CANVAS_HEIGHT,
+  BOARD_X,
+  BOARD_Y,
+  BOARD_COLS,
+  BOARD_ROWS,
+  CELL_SIZE,
+  TILE_COLORS,
+  THEME,
+  WORLDS,
 } from "./config";
-import { drawPlant, drawZombie, drawProjectile, drawSun, Plant, Zombie } from "./entities";
+import { isLevelUnlocked, getLevelsByWorld } from "./levels";
+import type { Game } from "./index";
 
-export function render(game: Game) {
-  const ctx = game.ctx;
+// ===== 通用工具 =====
 
-  // 清屏 + 背景
-  switch (game.scene) {
-    case "menu": renderMenu(game); break;
-    case "levelselect": renderLevelSelect(game); break;
-    case "playing": renderPlaying(game); break;
-    case "victory": renderPlaying(game); renderVictoryOverlay(game); break;
-    case "gameover": renderPlaying(game); renderGameOverOverlay(game); break;
-    case "help": renderHelp(game); break;
-  }
-}
-
-function renderMenu(game: Game) {
-  const ctx = game.ctx;
-  // 卡通天空背景
-  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  grad.addColorStop(0, "#81D4FA");
-  grad.addColorStop(0.5, "#B3E5FC");
-  grad.addColorStop(1, "#C8E6C9");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // 飘动的云朵
-  ctx.save();
-  const t = game.menuTime;
-  for (let i = 0; i < 4; i++) {
-    const cx = ((i * 250 + t * 15) % (CANVAS_WIDTH + 200)) - 100;
-    const cy = 60 + i * 40 + Math.sin(t * 0.5 + i) * 10;
-    drawCloud(ctx, cx, cy, 40 + i * 5);
-  }
-  ctx.restore();
-
-  // 底部草地
-  ctx.fillStyle = "#7EC850";
-  ctx.fillRect(0, CANVAS_HEIGHT - 100, CANVAS_WIDTH, 100);
-  // 草地锯齿边缘
-  ctx.fillStyle = "#5DA83A";
-  for (let i = 0; i < CANVAS_WIDTH; i += 20) {
-    ctx.beginPath();
-    ctx.moveTo(i, CANVAS_HEIGHT - 100);
-    ctx.lineTo(i + 10, CANVAS_HEIGHT - 110);
-    ctx.lineTo(i + 20, CANVAS_HEIGHT - 100);
-    ctx.fill();
-  }
-
-  // 花朵装饰
-  ctx.save();
-  for (let i = 0; i < 6; i++) {
-    const fx = 80 + i * 140;
-    const fy = CANVAS_HEIGHT - 50 + Math.sin(t + i * 1.5) * 5;
-    drawCartoonFlower(ctx, fx, fy, ["#FF7043", "#FFCA28", "#AB47BC", "#42A5F5", "#EF5350", "#66BB6A"][i]);
-  }
-  ctx.restore();
-
-  // 标题（带白色描边，卡通气泡感）
-  const pulse = 1 + Math.sin(t * 2) * 0.03;
-  ctx.save();
-  ctx.translate(CANVAS_WIDTH / 2, 160);
-  ctx.scale(pulse, pulse);
-  ctx.font = "bold 52px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  // 白色描边
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 6;
-  ctx.strokeText("植物大战僵尸", 0, 0);
-  // 彩色填充
-  ctx.fillStyle = "#4CAF50";
-  ctx.fillText("植物大战僵尸", 0, 0);
-  // 阴影
-  ctx.shadowColor = "rgba(0,0,0,0.2)";
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 4;
-  ctx.fillText("植物大战僵尸", 0, 0);
-  ctx.restore();
-
-  // 副标题
-  ctx.font = "bold 18px sans-serif";
-  ctx.fillStyle = "#546E7A";
-  ctx.textAlign = "center";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 3;
-  ctx.strokeText("Cartoon Edition", CANVAS_WIDTH / 2, 220);
-  ctx.fillText("Cartoon Edition", CANVAS_WIDTH / 2, 220);
-
-  // 按钮（圆角彩色）
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2, 310, 200, 50, "开始游戏", isHover(game, CANVAS_WIDTH / 2, 310, 200, 50), "#66BB6A");
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2, 375, 200, 50, "游戏帮助", isHover(game, CANVAS_WIDTH / 2, 375, 200, 50), "#42A5F5");
-
-  // 底部僵尸剪影（卡通可爱版）
-  ctx.save();
-  for (let i = 0; i < 3; i++) {
-    const zx = 120 + i * 320;
-    ctx.fillStyle = "rgba(141, 157, 109, 0.5)";
-    ctx.beginPath();
-    ctx.arc(zx, CANVAS_HEIGHT - 30, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(zx - 8, CANVAS_HEIGHT - 14, 16, 24);
-  }
-  // 植物剪影
-  ctx.fillStyle = "rgba(102, 187, 106, 0.5)";
-  for (let i = 0; i < 4; i++) {
-    const px = 180 + i * 180;
-    ctx.beginPath();
-    ctx.arc(px, CANVAS_HEIGHT - 20, 14, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // 版本
-  ctx.font = "12px sans-serif";
-  ctx.fillStyle = "#78909C";
-  ctx.textAlign = "right";
-  ctx.fillText("v1.0 · Cartoon Edition", CANVAS_WIDTH - 20, CANVAS_HEIGHT - 10);
-}
-
-function renderLevelSelect(game: Game) {
-  const ctx = game.ctx;
-  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  grad.addColorStop(0, "#81D4FA");
-  grad.addColorStop(1, "#C8E6C9");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // 云朵装饰
-  for (let i = 0; i < 3; i++) {
-    drawCloud(ctx, 100 + i * 300, 40 + i * 15, 30);
-  }
-
-  ctx.font = "bold 32px sans-serif";
-  ctx.fillStyle = "#4CAF50";
-  ctx.textAlign = "center";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 4;
-  ctx.strokeText("选择关卡", CANVAS_WIDTH / 2, 80);
-  ctx.fillText("选择关卡", CANVAS_WIDTH / 2, 80);
-
-  const startX = 80;
-  const startY = 160;
-  const btnW = 160;
-  const btnH = 70;
-  const gap = 15;
-
-  for (let i = 0; i < LEVELS.length; i++) {
-    const level = LEVELS[i];
-    const col = i % 5;
-    const row = Math.floor(i / 5);
-    const bx = startX + col * (btnW + gap);
-    const by = startY + row * (btnH + gap);
-    const locked = level.id > game.unlockedLevel;
-    drawLevelButton(ctx, bx, by, btnW, btnH, level, locked, isHoverRect(game, bx, by, btnW, btnH));
-  }
-
-  // 无尽模式
-  const ex = startX;
-  const ey = startY + 2 * (btnH + gap);
-  drawCartoonButton(ctx, ex + btnW / 2, ey + btnH / 2, btnW, btnH, "无尽模式", isHoverRect(game, ex, ey, btnW, btnH), "#AB47BC");
-  ctx.font = "14px sans-serif";
-  ctx.fillStyle = "#546E7A";
-  ctx.textAlign = "left";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 3;
-  ctx.strokeText("无限波次 · 难度递增", ex + btnW + 10, ey + btnH / 2 + 4);
-  ctx.fillText("无限波次 · 难度递增", ex + btnW + 10, ey + btnH / 2 + 4);
-
-  // 返回按钮
-  const backHover = isHoverRect(game, 40, 520, 100, 40);
-  ctx.fillStyle = backHover ? "#EF5350" : "#FF7043";
-  ctx.strokeStyle = "#BF360C";
-  ctx.lineWidth = 2;
-  roundRect(ctx, 40, 520, 100, 40, 12);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#FFF";
-  ctx.font = "bold 16px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("返回", 90, 540);
-}
-
-function renderPlaying(game: Game) {
-  const ctx = game.ctx;
-
-  // 背景草地（卡通棋盘格）
-  for (let r = 0; r < GRID_ROWS; r++) {
-    for (let c = 0; c < GRID_COLS; c++) {
-      const even = (r + c) % 2 === 0;
-      ctx.fillStyle = even ? COLORS.grassLight : COLORS.grassDark;
-      ctx.fillRect(c * CELL_WIDTH, TOP_BAR_HEIGHT + r * CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT);
-    }
-  }
-
-  // 网格线
-  ctx.strokeStyle = COLORS.gridLine;
-  ctx.lineWidth = 1;
-  for (let c = 0; c <= GRID_COLS; c++) {
-    ctx.beginPath();
-    ctx.moveTo(c * CELL_WIDTH, TOP_BAR_HEIGHT);
-    ctx.lineTo(c * CELL_WIDTH, CANVAS_HEIGHT);
-    ctx.stroke();
-  }
-  for (let r = 0; r <= GRID_ROWS; r++) {
-    ctx.beginPath();
-    ctx.moveTo(0, TOP_BAR_HEIGHT + r * CELL_HEIGHT);
-    ctx.lineTo(CANVAS_WIDTH, TOP_BAR_HEIGHT + r * CELL_HEIGHT);
-    ctx.stroke();
-  }
-
-  // 悬停高亮
-  if (game.hoverCell) {
-    const { row, col } = game.hoverCell;
-    const x = col * CELL_WIDTH;
-    const y = TOP_BAR_HEIGHT + row * CELL_HEIGHT;
-    ctx.fillStyle = game.shovelMode ? "rgba(239, 83, 80, 0.3)" :
-                    game.selectedPlantType ? "rgba(102, 187, 106, 0.35)" :
-                    "rgba(255, 255, 255, 0.1)";
-    ctx.fillRect(x, y, CELL_WIDTH, CELL_HEIGHT);
-
-    // 放置预览
-    if (game.selectedPlantType) {
-      const existing = game.plants.find((p) => p.row === row && p.col === col);
-      if (!existing) {
-        const def = PLANT_DEFS[game.selectedPlantType];
-        ctx.save();
-        ctx.globalAlpha = 0.5;
-        ctx.translate(x + CELL_WIDTH / 2, y + CELL_HEIGHT / 2);
-        ctx.fillStyle = def.color;
-        ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-  }
-
-  // 左侧警戒线（卡通风格）
-  ctx.fillStyle = "rgba(255, 167, 38, 0.4)";
-  ctx.fillRect(0, TOP_BAR_HEIGHT, 4, CANVAS_HEIGHT - TOP_BAR_HEIGHT);
-
-  // 植物
-  for (const p of game.plants) drawPlant(ctx, p);
-  // 僵尸（按 x 排序，让后面的僵尸被前面的挡住）
-  const sortedZ = [...game.zombies].sort((a, b) => a.x - b.x);
-  for (const z of sortedZ) drawZombie(ctx, z);
-  // 子弹
-  for (const p of game.projectiles) drawProjectile(ctx, p);
-  // 阳光
-  for (const s of game.suns) drawSun(ctx, s);
-  // 粒子
-  for (const p of game.particles) p.render(ctx);
-
-  // 爆炸闪光
-  if (game.flashTimer > 0) {
-    ctx.fillStyle = `rgba(255, 235, 59, ${game.flashTimer})`;
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  }
-
-  // 顶部 UI
-  renderTopBar(game);
-
-  // 波次进度
-  renderWaveProgress(game);
-
-  // 鼠标跟随植物
-  if (game.selectedPlantType) {
-    ctx.save();
-    ctx.globalAlpha = 0.6;
-    ctx.translate(game.mouse.x, game.mouse.y);
-    const def = PLANT_DEFS[game.selectedPlantType];
-    ctx.fillStyle = def.color;
-    ctx.beginPath();
-    ctx.arc(0, 0, 24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // 暂停遮罩
-  if (game.paused) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    ctx.fillStyle = COLORS.highlight;
-    ctx.font = "bold 48px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("已暂停", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
-    ctx.font = "18px sans-serif";
-    ctx.fillStyle = COLORS.textSecondary;
-    ctx.fillText("点击顶部按钮继续", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
-  }
-}
-
-function renderTopBar(game: Game) {
-  const ctx = game.ctx;
-  // 卡通顶部栏（木质感）
-  const grad = ctx.createLinearGradient(0, 0, 0, TOP_BAR_HEIGHT);
-  grad.addColorStop(0, "#FFE082");
-  grad.addColorStop(1, "#FFCA28");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, TOP_BAR_HEIGHT);
-  ctx.strokeStyle = "#F9A825";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, TOP_BAR_HEIGHT);
-  ctx.lineTo(CANVAS_WIDTH, TOP_BAR_HEIGHT);
-  ctx.stroke();
-
-  // 阳光计数
-  drawSunIcon(ctx, 40, 40, 24);
-  ctx.font = "bold 24px sans-serif";
-  ctx.fillStyle = COLORS.gold;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.shadowColor = COLORS.goldDark;
-  ctx.shadowBlur = 8;
-  ctx.fillText(String(game.sun), 72, 42);
-  ctx.shadowBlur = 0;
-
-  // 植物卡牌
-  const cardStartX = 180;
-  const cardY = 10;
-  const cardW = 60;
-  const cardH = 60;
-  const gap = 6;
-  const level = game.currentLevel;
-  const plants = level ? level.availablePlants : [];
-  for (let i = 0; i < plants.length; i++) {
-    const t = plants[i];
-    const def = PLANT_DEFS[t];
-    const cx = cardStartX + i * (cardW + gap);
-    const selected = game.selectedPlantType === t;
-    const cd = game.plantCooldowns[t] || 0;
-    const affordable = game.sun >= def.cost && cd <= 0;
-    drawPlantCard(ctx, cx, cardY, cardW, cardH, def, selected, affordable, cd);
-  }
-
-  // 铲子
-  const shovelX = cardStartX + plants.length * (cardW + gap) + 10;
-  drawShovel(ctx, shovelX, cardY, cardW, cardH, game.shovelMode);
-
-  // 关卡名称
-  if (level) {
-    ctx.font = "bold 14px sans-serif";
-    ctx.fillStyle = COLORS.textPrimary;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(game.isEndless ? "无尽模式" : level.name, 20, 62);
-    if (!game.isEndless) {
-      ctx.font = "12px sans-serif";
-      ctx.fillStyle = COLORS.textSecondary;
-      ctx.fillText(`第 ${game.currentWaveIndex}/${level.waves.length} 波`, 20, 80);
-    } else {
-      ctx.font = "12px sans-serif";
-      ctx.fillStyle = COLORS.textSecondary;
-      ctx.fillText(`第 ${game.endlessWaveIndex + 1} 波`, 20, 80);
-    }
-  }
-
-  // 速度按钮
-  const speedHover = isHoverRect(game, CANVAS_WIDTH - 150, 20, 60, 40);
-  ctx.fillStyle = speedHover ? "#42A5F5" : "#64B5F6";
-  ctx.strokeStyle = "#1565C0";
-  ctx.lineWidth = 2;
-  roundRect(ctx, CANVAS_WIDTH - 150, 20, 60, 40, 10);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#FFF";
-  ctx.font = "bold 14px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(game.settings.speed === 1 ? "1×" : "2×", CANVAS_WIDTH - 120, 40);
-
-  // 暂停按钮
-  const pauseHover = isHoverRect(game, CANVAS_WIDTH - 80, 20, 60, 40);
-  ctx.fillStyle = pauseHover ? "#EF5350" : "#FF7043";
-  ctx.strokeStyle = "#BF360C";
-  ctx.lineWidth = 2;
-  roundRect(ctx, CANVAS_WIDTH - 80, 20, 60, 40, 10);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#FFF";
-  ctx.font = "bold 14px sans-serif";
-  ctx.fillText(game.paused ? "继续" : "暂停", CANVAS_WIDTH - 50, 40);
-}
-
-function renderWaveProgress(game: Game) {
-  const ctx = game.ctx;
-  const total = game.isEndless ? Math.max(1, game.endlessWaveIndex + 1) : (game.currentLevel?.waves.length || 1);
-  const current = game.isEndless ? game.endlessWaveIndex : game.currentWaveIndex;
-  const ratio = Math.min(1, current / total);
-  const px = CANVAS_WIDTH - 30;
-  const py = TOP_BAR_HEIGHT + 30;
-  const ph = CANVAS_HEIGHT - TOP_BAR_HEIGHT - 60;
-  // 卡通进度条背景
-  ctx.fillStyle = "rgba(255,255,255,0.6)";
-  roundRect(ctx, px - 10, py - 10, 20, ph + 20, 10);
-  ctx.fill();
-  ctx.strokeStyle = "#78909C";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#ECEFF1";
-  roundRect(ctx, px - 6, py, 12, ph, 4);
-  ctx.fill();
-  // 僵尸头指示（彩色渐变）
-  const headY = py + ph * (1 - ratio);
-  const grad = ctx.createLinearGradient(0, py + ph * (1 - ratio), 0, py + ph);
-  grad.addColorStop(0, "#66BB6A");
-  grad.addColorStop(1, "#4CAF50");
-  ctx.fillStyle = grad;
-  roundRect(ctx, px - 6, headY, 12, py + ph - headY, 4);
-  ctx.fill();
-  // 旗帜图标
-  ctx.fillStyle = "#FF7043";
-  ctx.beginPath();
-  ctx.moveTo(px - 14, py - 4);
-  ctx.lineTo(px + 4, py + 4);
-  ctx.lineTo(px - 14, py + 12);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "#BF360C";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-}
-
-function renderVictoryOverlay(game: Game) {
-  const ctx = game.ctx;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  const pulse = 1 + Math.sin(game.menuTime * 3) * 0.05;
-  ctx.save();
-  ctx.translate(CANVAS_WIDTH / 2, 200);
-  ctx.scale(pulse, pulse);
-  ctx.font = "bold 64px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  // 白色描边
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 6;
-  ctx.strokeText("胜 利！", 0, 0);
-  ctx.fillStyle = "#FFD54F";
-  ctx.fillText("胜 利！", 0, 0);
-  ctx.restore();
-
-  ctx.font = "bold 18px sans-serif";
-  ctx.fillStyle = "#4CAF50";
-  ctx.textAlign = "center";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 3;
-  const msg = game.isEndless ? `坚持到了第 ${game.endlessWaveIndex} 波` : "你成功守护了家园！";
-  ctx.strokeText(msg, CANVAS_WIDTH / 2, 290);
-  ctx.fillText(msg, CANVAS_WIDTH / 2, 290);
-
-  // 彩色纸屑
-  const confettiColors = ["#FF7043", "#FFD54F", "#66BB6A", "#42A5F5", "#AB47BC", "#EF5350"];
-  for (let i = 0; i < 30; i++) {
-    const a = (i / 30) * Math.PI * 2 + game.menuTime;
-    const r = 120 + Math.sin(game.menuTime * 2 + i) * 30;
-    const x = CANVAS_WIDTH / 2 + Math.cos(a) * r;
-    const y = 220 + Math.sin(a) * r * 0.6;
-    ctx.fillStyle = confettiColors[i % confettiColors.length];
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(game.menuTime * 3 + i);
-    ctx.fillRect(-4, -2, 8, 4);
-    ctx.restore();
-  }
-
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2 - 110, 404, 180, 48, game.isEndless ? "再来一次" : "再玩一次", undefined, "#66BB6A");
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2 + 110, 404, 180, 48, "返回菜单", undefined, "#42A5F5");
-}
-
-function renderGameOverOverlay(game: Game) {
-  const ctx = game.ctx;
-  ctx.fillStyle = "rgba(128, 0, 0, 0.6)";
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  const shake = Math.sin(game.menuTime * 12) * 2;
-  ctx.font = "bold 42px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 5;
-  ctx.strokeText("僵尸吃掉了你的脑子！", CANVAS_WIDTH / 2 + shake, 220);
-  ctx.fillStyle = "#EF5350";
-  ctx.fillText("僵尸吃掉了你的脑子！", CANVAS_WIDTH / 2 + shake, 220);
-
-  ctx.font = "bold 18px sans-serif";
-  ctx.fillStyle = "#FF7043";
-  const msg = game.isEndless ? `坚持到了第 ${game.endlessWaveIndex} 波` : "再接再厉！";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 3;
-  ctx.strokeText(msg, CANVAS_WIDTH / 2, 290);
-  ctx.fillText(msg, CANVAS_WIDTH / 2, 290);
-
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2 - 110, 404, 180, 48, "重试", undefined, "#66BB6A");
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2 + 110, 404, 180, 48, "返回菜单", undefined, "#FF7043");
-}
-
-function renderHelp(game: Game) {
-  const ctx = game.ctx;
-  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  grad.addColorStop(0, "#E1F5FE");
-  grad.addColorStop(1, "#C8E6C9");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // 云朵
-  drawCloud(ctx, 120, 40, 25);
-  drawCloud(ctx, 500, 55, 30);
-  drawCloud(ctx, 750, 35, 20);
-
-  ctx.font = "bold 32px sans-serif";
-  ctx.fillStyle = "#4CAF50";
-  ctx.textAlign = "center";
-  ctx.strokeStyle = "#FFF";
-  ctx.lineWidth = 4;
-  ctx.strokeText("游戏帮助", CANVAS_WIDTH / 2, 60);
-  ctx.fillText("游戏帮助", CANVAS_WIDTH / 2, 60);
-
-  ctx.font = "16px sans-serif";
-  ctx.fillStyle = COLORS.textPrimary;
-  ctx.textAlign = "left";
-  const lines = [
-    "【游戏目标】",
-    "  阻止僵尸从右侧进入你的房子，守住左侧防线即可获胜。",
-    "",
-    "【基本玩法】",
-    "  1. 点击顶部植物卡牌选中，再点击网格空地种植。",
-    "  2. 点击阳光收集资源，用于购买更多植物。",
-    "  3. 合理搭配向日葵（产阳光）、豌豆射手（输出）、",
-    "     坚果墙（肉盾）、寒冰射手（减速）、樱桃炸弹（范围伤害）。",
-    "",
-    "【植物介绍】",
-    "  🌻 向日葵（50）：每 20 秒产出 25 阳光",
-    "  🌱 豌豆射手（100）：直线射击",
-    "  🥜 坚果墙（50）：高血量挡路",
-    "  ❄  寒冰射手（175）：射击并减速 50%",
-    "  🍒 樱桃炸弹（150）：3×3 范围爆炸",
-    "",
-    "【僵尸介绍】",
-    "  · 普通僵尸：基础敌人",
-    "  · 路障僵尸：血量更高",
-    "  · 铁桶僵尸：血量极高",
-    "  · 冲锋僵尸：移动速度极快",
-    "",
-    "【操作提示】",
-    "  · 右键点击：取消选择",
-    "  · 铲子：移除已种植的植物",
-    "  · 1×/2×：切换游戏速度",
-    "",
-    "通关关卡可以解锁下一关，挑战无尽模式看看你能撑多久！",
-  ];
-  let y = 100;
-  for (const line of lines) {
-    if (line.startsWith("【")) {
-      ctx.fillStyle = "#FF7043";
-      ctx.font = "bold 16px sans-serif";
-    } else {
-      ctx.fillStyle = "#37474F";
-      ctx.font = "14px sans-serif";
-    }
-    ctx.fillText(line, 60, y);
-    y += line === "" ? 8 : 22;
-  }
-
-  drawCartoonButton(ctx, CANVAS_WIDTH / 2, CANVAS_HEIGHT - 60, 160, 44, "返回", undefined, "#FF7043");
-}
-
-// ========= 绘制工具 =========
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
 }
 
-function drawCartoonButton(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, text: string, _hover?: boolean, color = "#66BB6A") {
-  const x = cx - w / 2;
-  const y = cy - h / 2;
-  ctx.save();
-  // 3D 卡通按钮效果
-  ctx.fillStyle = "rgba(0,0,0,0.2)";
-  roundRect(ctx, x + 2, y + 3, w, h, 12);
+function drawPillButton(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  text: string,
+  opts: { color?: string; textColor?: string; fontSize?: number; shadow?: boolean; hovered?: boolean } = {},
+): void {
+  const color = opts.color ?? THEME.primary;
+  const textColor = opts.textColor ?? THEME.textPrimary;
+  const fontSize = opts.fontSize ?? 28;
+  const r = h / 2;
+
+  if (opts.shadow !== false) {
+    ctx.fillStyle = shadeColor(color, -40);
+    roundRect(ctx, x, y + 4, w, h, r);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = color;
+  roundRect(ctx, x, y, w, h, r);
   ctx.fill();
-  const grad = ctx.createLinearGradient(0, y, 0, y + h);
-  grad.addColorStop(0, color);
-  grad.addColorStop(1, shadeColor(color, -30));
+
+  // 顶部高光
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, "rgba(255,255,255,0.35)");
+  grad.addColorStop(0.5, "rgba(255,255,255,0.05)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = grad;
-  roundRect(ctx, x, y, w, h, 12);
+  roundRect(ctx, x, y, w, h, r);
   ctx.fill();
-  // 高光
-  ctx.fillStyle = "rgba(255,255,255,0.3)";
-  roundRect(ctx, x + 2, y + 2, w - 4, h / 2 - 2, 10);
-  ctx.fill();
-  // 描边
-  ctx.strokeStyle = "rgba(0,0,0,0.3)";
-  ctx.lineWidth = 2;
-  roundRect(ctx, x, y, w, h, 12);
-  ctx.stroke();
-  // 文字
-  ctx.fillStyle = "#FFF";
-  ctx.font = "bold 18px sans-serif";
+
+  ctx.fillStyle = textColor;
+  ctx.font = `bold ${fontSize}px "Baloo 2", "ZCOOL KuaiLe", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.strokeStyle = "rgba(0,0,0,0.2)";
-  ctx.lineWidth = 2;
-  ctx.strokeText(text, cx, cy + 1);
-  ctx.fillText(text, cx, cy + 1);
-  ctx.restore();
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1);
 }
 
-function shadeColor(hex: string, percent: number): string {
-  const num = parseInt(hex.replace("#", ""), 16);
-  const r = Math.max(0, Math.min(255, ((num >> 16) & 0xFF) + percent));
-  const g = Math.max(0, Math.min(255, ((num >> 8) & 0xFF) + percent));
-  const b = Math.max(0, Math.min(255, (num & 0xFF) + percent));
+function shadeColor(color: string, percent: number): string {
+  const num = parseInt(color.replace("#", ""), 16);
+  const r = Math.max(0, Math.min(255, (num >> 16) + percent));
+  const g = Math.max(0, Math.min(255, ((num >> 8) & 0xff) + percent));
+  const b = Math.max(0, Math.min(255, (num & 0xff) + percent));
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
 }
 
-function drawCloud(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  ctx.fillStyle = "#FFF";
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.arc(cx - r * 0.8, cy + r * 0.2, r * 0.7, 0, Math.PI * 2);
-  ctx.arc(cx + r * 0.8, cy + r * 0.2, r * 0.7, 0, Math.PI * 2);
-  ctx.arc(cx - r * 0.4, cy - r * 0.5, r * 0.6, 0, Math.PI * 2);
-  ctx.arc(cx + r * 0.4, cy - r * 0.4, r * 0.5, 0, Math.PI * 2);
-  ctx.fill();
-}
+// ===== 菜单场景 =====
 
-function drawCartoonFlower(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) {
-  // 茎
-  ctx.strokeStyle = "#388E3C";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y + 20);
-  ctx.stroke();
-  // 花瓣
-  ctx.fillStyle = color;
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(x + Math.cos(a) * 8, y + Math.sin(a) * 8, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // 花心
-  ctx.fillStyle = "#FFD54F";
-  ctx.beginPath();
-  ctx.arc(x, y, 5, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawMenuButton(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, text: string, hover = false) {
-  drawCartoonButton(ctx, cx, cy, w, h, text, hover);
-}
-
-function drawLevelButton(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, level: { id: number; name: string; desc: string }, locked: boolean, hover: boolean) {
-  ctx.save();
-  const grad = ctx.createLinearGradient(0, y, 0, y + h);
-  if (locked) {
-    grad.addColorStop(0, "#CFD8DC");
-    grad.addColorStop(1, "#B0BEC5");
-  } else {
-    grad.addColorStop(0, hover ? "#81C784" : "#66BB6A");
-    grad.addColorStop(1, "#4CAF50");
-  }
+export function drawMenu(ctx: CanvasRenderingContext2D, time: number): void {
+  // 背景渐变
+  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+  grad.addColorStop(0, "#6A1B9A");
+  grad.addColorStop(0.5, "#8E24AA");
+  grad.addColorStop(1, "#4A148C");
   ctx.fillStyle = grad;
-  roundRect(ctx, x, y, w, h, 10);
-  ctx.fill();
-  // 卡通描边
-  ctx.strokeStyle = locked ? "#90A4AE" : "#2E7D32";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  // 高光
-  ctx.fillStyle = "rgba(255,255,255,0.2)";
-  roundRect(ctx, x + 2, y + 2, w - 4, h / 2 - 2, 8);
-  ctx.fill();
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  ctx.fillStyle = locked ? "#78909C" : "#FFF";
-  ctx.font = "bold 14px sans-serif";
+  // 漂浮的云朵装饰
+  drawClouds(ctx, time);
+
+  // 星星装饰
+  drawStars(ctx, time);
+
+  // 标题
+  const titleY = 320 + Math.sin(time * 2) * 10;
+  ctx.save();
+  ctx.translate(CANVAS_WIDTH / 2, titleY);
+  const titleScale = 1 + Math.sin(time * 3) * 0.03;
+  ctx.scale(titleScale, titleScale);
+
+  // 标题文字（描边 + 填充）
+  ctx.font = 'bold 72px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  if (locked) {
-    ctx.fillText("🔒 未解锁", x + w / 2, y + h / 2 - 8);
-    ctx.font = "12px sans-serif";
-    ctx.fillText("通关上一关", x + w / 2, y + h / 2 + 10);
-  } else {
-    ctx.fillText(`第 ${level.id} 关`, x + w / 2, y + h / 2 - 12);
-    ctx.font = "11px sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    const shortDesc = level.desc.length > 14 ? level.desc.slice(0, 14) + "…" : level.desc;
-    ctx.fillText(shortDesc, x + w / 2, y + h / 2 + 10);
-  }
-  ctx.restore();
-}
+  ctx.strokeStyle = THEME.primaryDark;
+  ctx.lineWidth = 10;
+  ctx.lineJoin = "round";
+  ctx.strokeText("糖果消消乐", 0, 0);
+  ctx.fillStyle = THEME.highlight;
+  ctx.fillText("糖果消消乐", 0, 0);
 
-function drawPlantCard(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, def: { name: string; cost: number; color: string; type: string }, selected: boolean, affordable: boolean, cooldown: number) {
+  // 副标题
+  ctx.font = 'bold 28px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
+  ctx.fillStyle = THEME.textSecondary;
+  ctx.fillText("— 花之冒险 —", 0, 70);
+  ctx.restore();
+
+  // 装饰动物
+  drawMenuCharacters(ctx, time);
+
+  // 开始按钮
+  const btnW = 320;
+  const btnH = 80;
+  const btnX = (CANVAS_WIDTH - btnW) / 2;
+  const btnY = 780;
+  const breath = 1 + Math.sin(time * 2.5) * 0.03;
   ctx.save();
-  ctx.globalAlpha = affordable ? 1 : 0.45;
-  // 卡通卡片背景
-  const grad = ctx.createLinearGradient(0, y, 0, y + h);
-  grad.addColorStop(0, selected ? "#FFF9C4" : "#FFF8E1");
-  grad.addColorStop(1, "#FFECB3");
-  ctx.fillStyle = grad;
-  roundRect(ctx, x, y, w, h, 10);
-  ctx.fill();
-  ctx.strokeStyle = selected ? "#FF7043" : "#BCAAA4";
-  ctx.lineWidth = selected ? 2.5 : 1.5;
-  ctx.stroke();
-  // 高光
+  ctx.translate(btnX + btnW / 2, btnY + btnH / 2);
+  ctx.scale(breath, breath);
+  ctx.translate(-(btnX + btnW / 2), -(btnY + btnH / 2));
+  drawPillButton(ctx, btnX, btnY, btnW, btnH, "开始游戏", {
+    fontSize: 36,
+  });
+  ctx.restore();
+
+  // 提示文字
+  ctx.fillStyle = THEME.textSecondary;
+  ctx.font = '20px "Noto Sans SC", sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText("点击任意位置开始", CANVAS_WIDTH / 2, 920);
+
+  // 版本号
   ctx.fillStyle = "rgba(255,255,255,0.4)";
-  roundRect(ctx, x + 2, y + 2, w - 4, h / 2 - 2, 8);
+  ctx.font = '16px "Noto Sans SC", sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText("v1.0 · Made with ❤", CANVAS_WIDTH / 2, CANVAS_HEIGHT - 40);
+}
+
+function drawClouds(ctx: CanvasRenderingContext2D, time: number): void {
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+  for (let i = 0; i < 5; i++) {
+    const x = ((i * 180 + time * 20) % (CANVAS_WIDTH + 200)) - 100;
+    const y = 100 + i * 80;
+    drawCloud(ctx, x, y, 40 + i * 5);
+  }
+  ctx.restore();
+}
+
+function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  ctx.beginPath();
+  ctx.arc(x, y, size * 0.7, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.6, y - size * 0.2, size * 0.6, 0, Math.PI * 2);
+  ctx.arc(x + size * 1.1, y, size * 0.7, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.6, y + size * 0.3, size * 0.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawStars(ctx: CanvasRenderingContext2D, time: number): void {
+  ctx.save();
+  for (let i = 0; i < 30; i++) {
+    const x = (i * 97) % CANVAS_WIDTH;
+    const y = (i * 53) % 400;
+    const twinkle = Math.sin(time * 3 + i) * 0.5 + 0.5;
+    ctx.globalAlpha = 0.3 + twinkle * 0.6;
+    ctx.fillStyle = i % 3 === 0 ? THEME.gold : THEME.highlight;
+    drawStar(ctx, x, y, 3 + twinkle * 2, 5);
+  }
+  ctx.restore();
+}
+
+function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, spikes: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i++) {
+    const radius = i % 2 === 0 ? r : r * 0.4;
+    const a = (i * Math.PI) / spikes - Math.PI / 2;
+    const x = cx + Math.cos(a) * radius;
+    const y = cy + Math.sin(a) * radius;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawMenuCharacters(ctx: CanvasRenderingContext2D, time: number): void {
+  const characters = [
+    { x: 100, y: 650, type: TileType.Red },
+    { x: 220, y: 680, type: TileType.Orange },
+    { x: 340, y: 650, type: TileType.Yellow },
+    { x: 460, y: 680, type: TileType.Green },
+    { x: 580, y: 650, type: TileType.Blue },
+  ];
+  for (let i = 0; i < characters.length; i++) {
+    const c = characters[i];
+    const bob = Math.sin(time * 2 + i * 0.5) * 5;
+    drawCandyTile(ctx, c.x, c.y + bob, 44, c.type, SpecialType.None);
+  }
+}
+
+// ===== 世界地图 =====
+
+export function drawWorldMap(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  time: number,
+): void {
+  // 背景
+  const world = WORLDS[(game.currentWorldView - 1) % WORLDS.length];
+  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+  grad.addColorStop(0, world.bg1);
+  grad.addColorStop(1, world.bg2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  // 顶部栏
+  drawTopBar(ctx, game.save, world.name);
+
+  // 世界切换按钮
+  drawWorldSwitcher(ctx, game.currentWorldView, time);
+
+  // 路径
+  drawPath(ctx, game, time);
+
+  // 关卡节点
+  const levels = getLevelsByWorld(game.currentWorldView);
+  for (const level of levels) {
+    const pos = getLevelNodePosition(level.indexInWorld, levels.length);
+    drawLevelNode(ctx, game, level, pos.x, pos.y, time);
+  }
+
+  // 底部道具栏
+  drawPropsBar(ctx, game);
+}
+
+function drawTopBar(ctx: CanvasRenderingContext2D, save: SaveData, worldName: string): void {
+  // 面板
+  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  roundRect(ctx, 20, 20, CANVAS_WIDTH - 40, 80, 20);
   ctx.fill();
 
-  // 植物预览
-  ctx.fillStyle = def.color;
+  // 世界名
+  ctx.fillStyle = THEME.textPrimary;
+  ctx.font = 'bold 32px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(worldName, 50, 60);
+
+  // 星星数
+  ctx.fillStyle = THEME.gold;
+  ctx.font = 'bold 28px "Baloo 2", sans-serif';
+  ctx.textAlign = "right";
+  const starText = `⭐ ${save.totalStars}`;
+  ctx.fillText(starText, CANVAS_WIDTH - 50, 60);
+}
+
+function drawWorldSwitcher(ctx: CanvasRenderingContext2D, current: number, time: number): void {
+  const y = 130;
+  const tabW = 100;
+  const gap = 15;
+  const totalW = WORLDS.length * tabW + (WORLDS.length - 1) * gap;
+  const startX = (CANVAS_WIDTH - totalW) / 2;
+
+  for (let i = 0; i < WORLDS.length; i++) {
+    const x = startX + i * (tabW + gap);
+    const isCurrent = i + 1 === current;
+    ctx.fillStyle = isCurrent ? THEME.primary : "rgba(255,255,255,0.25)";
+    roundRect(ctx, x, y, tabW, 44, 12);
+    ctx.fill();
+    ctx.fillStyle = THEME.textPrimary;
+    ctx.font = `${isCurrent ? "bold " : ""}16px "Noto Sans SC", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(WORLDS[i].icon, x + tabW / 2, y + 22);
+  }
+}
+
+function getLevelNodePosition(index: number, total: number): { x: number; y: number } {
+  const startY = 250;
+  const endY = CANVAS_HEIGHT - 200;
+  const stepY = (endY - startY) / (total - 1 || 1);
+  const y = startY + (index - 1) * stepY;
+  // 蜿蜒 S 形路径
+  const phase = ((index - 1) / (total - 1 || 1)) * Math.PI * 2;
+  const amplitude = 140;
+  const x = CANVAS_WIDTH / 2 + Math.sin(phase) * amplitude;
+  return { x, y };
+}
+
+function drawPath(ctx: CanvasRenderingContext2D, game: Game, time: number): void {
+  const levels = getLevelsByWorld(game.currentWorldView);
+  if (levels.length < 2) return;
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+  ctx.lineWidth = 12;
+  ctx.lineCap = "round";
+  ctx.setLineDash([20, 15]);
+  ctx.lineDashOffset = -time * 30;
+
   ctx.beginPath();
-  ctx.arc(x + w / 2, y + 22, 14, 0, Math.PI * 2);
+  for (let i = 0; i < levels.length; i++) {
+    const pos = getLevelNodePosition(levels[i].indexInWorld, levels.length);
+    if (i === 0) ctx.moveTo(pos.x, pos.y);
+    else ctx.lineTo(pos.x, pos.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLevelNode(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  level: LevelConfig,
+  x: number,
+  y: number,
+  time: number,
+): void {
+  const unlocked = isLevelUnlocked(level, game.save);
+  const stars = game.save.levelStars[level.id] ?? 0;
+  const isCurrent =
+    level.world === game.save.currentWorld &&
+    level.indexInWorld === game.save.currentIndex;
+
+  // 光圈（当前关）
+  if (isCurrent) {
+    const pulse = Math.sin(time * 3) * 0.2 + 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = "rgba(255, 213, 79, 0.4)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 节点圆形
+  const r = 42;
+  if (unlocked) {
+    const grad = ctx.createRadialGradient(x - 10, y - 10, 10, x, y, r);
+    grad.addColorStop(0, "#FFF59D");
+    grad.addColorStop(1, THEME.primary);
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = "#9E9E9E";
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "rgba(0,0,0,0.2)";
-  ctx.lineWidth = 1.5;
+
+  // 描边
+  ctx.strokeStyle = unlocked ? "#FFFFFF" : "#616161";
+  ctx.lineWidth = 4;
   ctx.stroke();
 
-  // 名字
-  ctx.fillStyle = "#37474F";
-  ctx.font = "bold 11px sans-serif";
+  // 关卡编号或锁
+  ctx.fillStyle = unlocked ? THEME.textPrimary : "#EEEEEE";
+  ctx.font = 'bold 28px "Baloo 2", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const shortName = def.name.length > 4 ? def.name.slice(0, 4) : def.name;
-  ctx.fillText(shortName, x + w / 2, y + 44);
+  if (!unlocked) {
+    ctx.fillText("🔒", x, y);
+  } else {
+    ctx.fillText(`${level.id}`, x, y);
+  }
 
-  // 花费（带小太阳图标）
-  ctx.fillStyle = "#F57F17";
-  ctx.font = "bold 10px sans-serif";
-  ctx.fillText("☀" + def.cost, x + w / 2, y + 55);
+  // 星星
+  if (stars > 0) {
+    const starY = y + r + 12;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i < stars ? THEME.gold : "rgba(255,255,255,0.3)";
+      ctx.font = '20px sans-serif';
+      ctx.fillText("★", x - 22 + i * 22, starY);
+    }
+  }
+}
 
-  // 冷却遮罩
-  if (cooldown > 0) {
-    ctx.globalAlpha = 0.5;
-    ctx.fillStyle = "#90A4AE";
-    const maxCd = 30;
-    const ratio = Math.min(1, cooldown / maxCd);
-    roundRect(ctx, x + 2, y + 2, w - 4, (h - 4) * ratio, 8);
+function drawPropsBar(ctx: CanvasRenderingContext2D, game: Game): void {
+  const y = CANVAS_HEIGHT - 120;
+  const propW = 100;
+  const gap = 40;
+  const props = [
+    { key: "shuffle" as const, icon: "🔀", label: "洗牌" },
+    { key: "hint" as const, icon: "💡", label: "提示" },
+  ];
+  const totalW = props.length * propW + (props.length - 1) * gap;
+  const startX = (CANVAS_WIDTH - totalW) / 2;
+
+  for (let i = 0; i < props.length; i++) {
+    const x = startX + i * (propW + gap);
+    const p = props[i];
+    const count = game.save.props[p.key];
+
+    // 按钮背景
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    roundRect(ctx, x, y, propW, 90, 16);
+    ctx.fill();
+
+    // 图标
+    ctx.font = '40px sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.icon, x + propW / 2, y + 35);
+
+    // 数量角标
+    ctx.fillStyle = THEME.primary;
+    ctx.beginPath();
+    ctx.arc(x + propW - 8, y + 8, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = THEME.textPrimary;
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(`${count}`, x + propW - 8, y + 9);
+
+    // 标签
+    ctx.fillStyle = THEME.textPrimary;
+    ctx.font = '14px "Noto Sans SC", sans-serif';
+    ctx.fillText(p.label, x + propW / 2, y + 75);
+  }
+}
+
+// ===== 对局场景 =====
+
+export function drawPlaying(ctx: CanvasRenderingContext2D, game: Game, time: number): void {
+  // 背景
+  const world = WORLDS[(game.currentLevel.world - 1) % WORLDS.length];
+  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+  grad.addColorStop(0, world.bg1);
+  grad.addColorStop(1, world.bg2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  drawPlayingTopBar(ctx, game, time);
+  drawBoard(ctx, game, time);
+  drawPropsBar(ctx, game);
+  drawComboText(ctx, game, time);
+}
+
+function drawPlayingTopBar(ctx: CanvasRenderingContext2D, game: Game, time: number): void {
+  // 顶部面板
+  ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+  roundRect(ctx, 20, 16, CANVAS_WIDTH - 40, 240, 20);
+  ctx.fill();
+
+  // 关卡名
+  ctx.fillStyle = THEME.textPrimary;
+  ctx.font = 'bold 24px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`关卡 ${game.currentLevel.id} · ${game.currentLevel.name}`, CANVAS_WIDTH / 2, 48);
+
+  // 目标
+  const goals = game.currentLevel.goals;
+  const goalY = 110;
+  const goalW = 90;
+  const totalW = goals.length * goalW + (goals.length - 1) * 12;
+  const startX = (CANVAS_WIDTH - totalW) / 2;
+  for (let i = 0; i < goals.length; i++) {
+    const g = goals[i];
+    const x = startX + i * (goalW + 12);
+    // 目标图标背景
+    ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+    roundRect(ctx, x, goalY - 30, goalW, 70, 12);
+    ctx.fill();
+
+    ctx.font = '32px sans-serif';
+    ctx.textAlign = "center";
+    if (g.type === "score") {
+      ctx.fillStyle = THEME.gold;
+      ctx.fillText("🎯", x + goalW / 2, goalY);
+      ctx.fillStyle = THEME.textPrimary;
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(`${game.score}`, x + goalW / 2, goalY + 30);
+    } else {
+      const tileType = g.tileType ?? TileType.Red;
+      drawCandyTile(ctx, x + goalW / 2, goalY, 18, tileType as TileType, SpecialType.None);
+      ctx.fillStyle = THEME.textPrimary;
+      ctx.font = 'bold 20px sans-serif';
+      const remaining = Math.max(0, g.remaining);
+      ctx.fillText(`${remaining}`, x + goalW / 2, goalY + 30);
+    }
+  }
+
+  // 剩余步数/时间
+  const limitY = 215;
+  const limitText =
+    game.currentLevel.limit.type === "steps"
+      ? `剩余步数`
+      : `剩余时间`;
+  const limitValue =
+    game.currentLevel.limit.type === "steps"
+      ? `${game.remaining}`
+      : `${Math.ceil(game.remaining / 1000)}s`;
+
+  ctx.fillStyle = THEME.textSecondary;
+  ctx.font = '18px "Noto Sans SC", sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText(limitText, CANVAS_WIDTH / 2, limitY - 15);
+
+  ctx.fillStyle = game.remaining <= 5 ? THEME.danger : THEME.highlight;
+  ctx.font = 'bold 44px "Baloo 2", sans-serif';
+  ctx.fillText(limitValue, CANVAS_WIDTH / 2, limitY + 20);
+}
+
+function drawBoard(ctx: CanvasRenderingContext2D, game: Game, time: number): void {
+  const { board } = game;
+
+  // 棋盘外框
+  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+  roundRect(
+    ctx,
+    BOARD_X - 10,
+    BOARD_Y - 10,
+    BOARD_COLS * CELL_SIZE + 20,
+    BOARD_ROWS * CELL_SIZE + 20,
+    16,
+  );
+  ctx.fill();
+
+  // 棋盘格子背景（深浅交替）
+  for (let r = 0; r < board.rows; r++) {
+    for (let c = 0; c < board.cols; c++) {
+      if (!board.inBounds(r, c)) continue;
+      const { x, y } = board.cellToPixel(r, c);
+      const isLight = (r + c) % 2 === 0;
+      ctx.fillStyle = isLight ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.04)";
+      ctx.fillRect(
+        x - CELL_SIZE / 2,
+        y - CELL_SIZE / 2,
+        CELL_SIZE,
+        CELL_SIZE,
+      );
+    }
+  }
+
+  // 绘制 tile
+  const tiles: Tile[] = [];
+  for (let r = 0; r < board.rows; r++) {
+    for (let c = 0; c < board.cols; c++) {
+      const t = board.grid[r][c];
+      if (t) tiles.push(t);
+    }
+  }
+  // 按选中排序，让选中的绘制在最上层
+  tiles.sort((a, b) => (a.selected ? 1 : 0) - (b.selected ? 1 : 0));
+
+  for (const t of tiles) {
+    drawTileOnBoard(ctx, t, time);
+  }
+}
+
+function drawTileOnBoard(ctx: CanvasRenderingContext2D, tile: Tile, time: number): void {
+  ctx.save();
+
+  // 缩放和透明度（用于消除动画）
+  ctx.globalAlpha = tile.alpha;
+  ctx.translate(tile.x, tile.y);
+  ctx.scale(tile.scale, tile.scale);
+  ctx.rotate(tile.rotation);
+  ctx.translate(-tile.x, -tile.y);
+
+  // 选中跳动
+  let offsetY = 0;
+  if (tile.selected) {
+    offsetY = Math.sin(time * 8) * 3;
+  }
+  if (tile.hinted) {
+    const pulse = Math.sin(time * 6) * 0.15 + 1;
+    ctx.translate(tile.x, tile.y + offsetY);
+    ctx.scale(pulse, pulse);
+    ctx.translate(-tile.x, -(tile.y + offsetY));
+  }
+
+  // 绘制糖果主体
+  drawCandyTile(ctx, tile.x, tile.y + offsetY, CELL_SIZE * 0.42, tile.type, tile.special);
+
+  // 冰块覆盖
+  if (tile.ice > 0) {
+    ctx.globalAlpha = 0.5 + tile.ice * 0.15;
+    ctx.strokeStyle = "#B3E5FC";
+    ctx.lineWidth = 3;
+    roundRect(
+      ctx,
+      tile.x - CELL_SIZE * 0.45,
+      tile.y - CELL_SIZE * 0.45 + offsetY,
+      CELL_SIZE * 0.9,
+      CELL_SIZE * 0.9,
+      8,
+    );
+    ctx.stroke();
+    // 冰霜高光
+    ctx.strokeStyle = "rgba(255,255,255,0.8)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tile.x - CELL_SIZE * 0.3, tile.y - CELL_SIZE * 0.3 + offsetY);
+    ctx.lineTo(tile.x - CELL_SIZE * 0.15, tile.y - CELL_SIZE * 0.3 + offsetY);
+    ctx.stroke();
+  }
+
+  // 藤蔓
+  if (tile.vine > 0) {
+    ctx.strokeStyle = "#4CAF50";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const x1 = tile.x + Math.cos(a) * CELL_SIZE * 0.35;
+      const y1 = tile.y + Math.sin(a) * CELL_SIZE * 0.35 + offsetY;
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 + Math.cos(a) * 8, y1 + Math.sin(a) * 8);
+    }
+    ctx.stroke();
+  }
+
+  // 笼子
+  if (tile.caged) {
+    ctx.strokeStyle = "#757575";
+    ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(tile.x + i * 10, tile.y - CELL_SIZE * 0.4 + offsetY);
+      ctx.lineTo(tile.x + i * 10, tile.y + CELL_SIZE * 0.4 + offsetY);
+      ctx.stroke();
+    }
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(tile.x - CELL_SIZE * 0.4, tile.y + i * 10 + offsetY);
+      ctx.lineTo(tile.x + CELL_SIZE * 0.4, tile.y + i * 10 + offsetY);
+      ctx.stroke();
+    }
+  }
+
+  // 选中光圈
+  if (tile.selected) {
+    ctx.strokeStyle = THEME.highlight;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(tile.x, tile.y + offsetY, CELL_SIZE * 0.46, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+// 绘制单个糖果/动物
+export function drawCandyTile(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  type: TileType,
+  special: SpecialType,
+): void {
+  const color = TILE_COLORS[type];
+
+  // 底部阴影
+  ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+  ctx.beginPath();
+  ctx.arc(x, y + 3, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 主体渐变
+  const grad = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.2, x, y, r);
+  grad.addColorStop(0, color.light);
+  grad.addColorStop(0.4, color.main);
+  grad.addColorStop(1, color.dark);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 高光
+  ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.3, y - r * 0.35, r * 0.25, r * 0.15, -Math.PI / 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 特殊元素标记
+  if (special !== SpecialType.None) {
+    drawSpecialMark(ctx, x, y, r, special);
+  }
+}
+
+function drawSpecialMark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  special: SpecialType,
+): void {
+  ctx.save();
+  if (special === SpecialType.LineH) {
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.7, y);
+    ctx.lineTo(x + r * 0.7, y);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(x + r * 0.7, y);
+    ctx.lineTo(x + r * 0.5, y - 5);
+    ctx.lineTo(x + r * 0.5, y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.7, y);
+    ctx.lineTo(x - r * 0.5, y - 5);
+    ctx.lineTo(x - r * 0.5, y + 5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (special === SpecialType.LineV) {
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.7);
+    ctx.lineTo(x, y + r * 0.7);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(x, y + r * 0.7);
+    ctx.lineTo(x - 5, y + r * 0.5);
+    ctx.lineTo(x + 5, y + r * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.7);
+    ctx.lineTo(x - 5, y - r * 0.5);
+    ctx.lineTo(x + 5, y - r * 0.5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (special === SpecialType.AreaBlast) {
+    ctx.strokeStyle = THEME.warning;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3);
+      ctx.lineTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75);
+      ctx.stroke();
+    }
+  } else if (special === SpecialType.ColorBomb) {
+    const colors = ["#FF5A7A", "#FFA040", "#FFD84A", "#6ED36A", "#5AA8FF", "#C87CE8"];
+    for (let i = 0; i < colors.length; i++) {
+      const a1 = (i * Math.PI * 2) / colors.length;
+      const a2 = ((i + 1) * Math.PI * 2) / colors.length;
+      ctx.fillStyle = colors[i];
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, r * 0.75, a1, a2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.6, y - r * 0.1, r * 0.35, r * 0.2, -Math.PI / 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x + r * 0.6, y - r * 0.1, r * 0.35, r * 0.2, Math.PI / 4, 0, Math.PI * 2);
     ctx.fill();
   }
-
-  if (selected) {
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = "#FF7043";
-    ctx.lineWidth = 2.5;
-    roundRect(ctx, x, y, w, h, 10);
-    ctx.stroke();
-  }
   ctx.restore();
 }
 
-function drawShovel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, selected: boolean) {
+function drawComboText(ctx: CanvasRenderingContext2D, game: Game, time: number): void {
+  if (!game.comboText || game.comboTextElapsed > 1.2) return;
+  const progress = game.comboTextElapsed / 1.2;
+  const scale = 1 + Math.sin(progress * Math.PI) * 0.3;
+  const alpha = progress < 0.3 ? progress / 0.3 : 1 - (progress - 0.3) / 0.7;
   ctx.save();
-  const grad = ctx.createLinearGradient(0, y, 0, y + h);
-  grad.addColorStop(0, selected ? "#FFE0B2" : "#FFF3E0");
-  grad.addColorStop(1, "#FFCC80");
-  ctx.fillStyle = grad;
-  roundRect(ctx, x, y, w, h, 10);
-  ctx.fill();
-  ctx.strokeStyle = selected ? "#FF7043" : "#BCAAA4";
-  ctx.lineWidth = selected ? 2.5 : 1.5;
-  ctx.stroke();
-  // 铲子图标（卡通）
-  ctx.strokeStyle = "#5D4037";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(x + w / 2 - 10, y + h / 2 + 10);
-  ctx.lineTo(x + w / 2 + 8, y + h / 2 - 8);
-  ctx.stroke();
-  ctx.fillStyle = "#9E9E9E";
-  ctx.strokeStyle = "#616161";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(x + w / 2 + 8, y + h / 2 - 8, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "#37474F";
-  ctx.font = "bold 10px sans-serif";
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.translate(CANVAS_WIDTH / 2, CANVAS_HEIGHT * 0.4);
+  ctx.scale(scale, scale);
+  ctx.font = 'bold 72px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText("铲子", x + w / 2, y + h - 8);
+  ctx.textBaseline = "middle";
+  ctx.strokeStyle = THEME.primaryDark;
+  ctx.lineWidth = 8;
+  ctx.lineJoin = "round";
+  ctx.strokeText(game.comboText, 0, 0);
+  ctx.fillStyle = THEME.highlight;
+  ctx.fillText(game.comboText, 0, 0);
   ctx.restore();
 }
 
-function drawSunIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  ctx.save();
-  const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
-  grad.addColorStop(0, "#FFF176");
-  grad.addColorStop(1, "#FFD54F");
+// ===== 结算场景 =====
+
+export function drawResult(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  time: number,
+): void {
+  const world = WORLDS[(game.currentLevel.world - 1) % WORLDS.length];
+  const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+  grad.addColorStop(0, world.bg1);
+  grad.addColorStop(1, world.bg2);
   ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  const panelW = 560;
+  const panelH = 720;
+  const panelX = (CANVAS_WIDTH - panelW) / 2;
+  const panelY = 200;
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+  roundRect(ctx, panelX + 6, panelY + 6, panelW, panelH, 30);
   ctx.fill();
-  ctx.strokeStyle = "#F9A825";
-  ctx.lineWidth = 2;
+
+  const panelGrad = ctx.createLinearGradient(panelX, panelY, panelX, panelY + panelH);
+  panelGrad.addColorStop(0, THEME.bgMedium);
+  panelGrad.addColorStop(1, THEME.bgDark);
+  ctx.fillStyle = panelGrad;
+  roundRect(ctx, panelX, panelY, panelW, panelH, 30);
+  ctx.fill();
+
+  ctx.strokeStyle = THEME.primaryLight;
+  ctx.lineWidth = 3;
+  roundRect(ctx, panelX, panelY, panelW, panelH, 30);
   ctx.stroke();
-  // 光芒
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3));
-    ctx.lineTo(cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8));
-    ctx.stroke();
+
+  if (game.result === "win") {
+    drawWinResult(ctx, game, time, panelX, panelY, panelW, panelH);
+  } else {
+    drawLoseResult(ctx, game, time, panelX, panelY, panelW, panelH);
   }
-  ctx.restore();
 }
 
-function isHover(game: Game, cx: number, cy: number, w: number, h: number) {
-  return game.mouse.x >= cx - w / 2 && game.mouse.x <= cx + w / 2 &&
-         game.mouse.y >= cy - h / 2 && game.mouse.y <= cy + h / 2;
+function drawWinResult(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  time: number,
+  px: number,
+  py: number,
+  pw: number,
+  ph: number,
+): void {
+  ctx.fillStyle = THEME.highlight;
+  ctx.font = 'bold 48px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("关卡通过！", px + pw / 2, py + 70);
+
+  const stars = game.resultStars ?? 0;
+  const starY = py + 180;
+  for (let i = 0; i < 3; i++) {
+    const delay = i * 0.3;
+    const elapsed = game.resultElapsed - delay;
+    let scale = 0;
+    if (elapsed > 0) {
+      scale = Math.min(1, elapsed / 0.3);
+      scale = 1 - Math.pow(1 - scale, 3);
+    }
+    const cx = px + pw / 2 + (i - 1) * 80;
+    ctx.save();
+    ctx.translate(cx, starY);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = i < stars ? THEME.gold : "rgba(255,255,255,0.3)";
+    drawStar(ctx, 0, 0, 40, 5);
+    if (i < stars) {
+      ctx.strokeStyle = "#FFF59D";
+      ctx.lineWidth = 3;
+      drawStarPath(ctx, 0, 0, 40, 5);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.fillStyle = THEME.textPrimary;
+  ctx.font = 'bold 28px "Noto Sans SC", sans-serif';
+  ctx.fillText("得分", px + pw / 2, py + 280);
+
+  ctx.fillStyle = THEME.highlight;
+  ctx.font = 'bold 56px "Baloo 2", sans-serif';
+  const displayScore = Math.floor(Math.min(game.score, game.score * Math.min(1, game.resultElapsed / 1.5)));
+  ctx.fillText(`${displayScore}`, px + pw / 2, py + 340);
+
+  const btnY = py + ph - 160;
+  drawPillButton(ctx, px + 40, btnY, pw - 80, 70, "下一关", {
+    color: THEME.success,
+    fontSize: 30,
+  });
+  drawPillButton(ctx, px + 40, btnY + 90, pw - 80, 60, "返回地图", {
+    color: THEME.primary,
+    fontSize: 24,
+  });
 }
 
-function isHoverRect(game: Game, x: number, y: number, w: number, h: number) {
-  return game.mouse.x >= x && game.mouse.x <= x + w &&
-         game.mouse.y >= y && game.mouse.y <= y + h;
+function drawStarPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, spikes: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i++) {
+    const radius = i % 2 === 0 ? r : r * 0.4;
+    const a = (i * Math.PI) / spikes - Math.PI / 2;
+    const x = cx + Math.cos(a) * radius;
+    const y = cy + Math.sin(a) * radius;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawLoseResult(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  time: number,
+  px: number,
+  py: number,
+  pw: number,
+  ph: number,
+): void {
+  ctx.fillStyle = THEME.warning;
+  ctx.font = 'bold 48px "Baloo 2", "ZCOOL KuaiLe", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("可惜失败了", px + pw / 2, py + 70);
+
+  ctx.font = '120px sans-serif';
+  ctx.fillText("😢", px + pw / 2, py + 220);
+
+  ctx.fillStyle = THEME.textSecondary;
+  ctx.font = '24px "Noto Sans SC", sans-serif';
+  ctx.fillText(
+    game.currentLevel.limit.type === "steps" ? "步数用完了" : "时间到了",
+    px + pw / 2,
+    py + 340,
+  );
+  ctx.fillText(`本关得分：${game.score}`, px + pw / 2, py + 380);
+
+  const btnY = py + ph - 160;
+  drawPillButton(ctx, px + 40, btnY, pw - 80, 70, "再试一次", {
+    color: THEME.primary,
+    fontSize: 30,
+  });
+  drawPillButton(ctx, px + 40, btnY + 90, pw - 80, 60, "返回地图", {
+    color: THEME.bgLight,
+    fontSize: 24,
+  });
 }
